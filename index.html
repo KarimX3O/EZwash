@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <title>EZWash</title>
+    <link rel="icon" type="image/png" href="./images/karim.png" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css" type="text/css" media="all" />
+    <meta name="google-site-verification" content="0QqaeIloCPrCYWuiXbcTEbuTCCEeG3-3w7lPO0BdB1o" />
+    <style>
+      /* ===== Modal الموعد ===== */
+      #pickupModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        z-index: 999;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      #pickupModal.open { display: flex; }
+
+      .modal-box {
+        background: #fff;
+        border-radius: 20px 20px 0 0;
+        padding: 20px 16px 28px;
+        width: 100%;
+        max-width: 460px;
+        animation: slideUp 0.28s ease;
+        font-family: 'Cairo', sans-serif;
+      }
+      @keyframes slideUp {
+        from { transform: translateY(100%); }
+        to   { transform: translateY(0); }
+      }
+      .modal-handle {
+        width: 36px; height: 4px;
+        background: #ddd; border-radius: 4px;
+        margin: 0 auto 14px;
+      }
+      .modal-title {
+        text-align: center;
+        font-size: 1rem;
+        font-weight: 800;
+        color: #1a2530;
+        margin-bottom: 14px;
+      }
+      .modal-label {
+        font-size: 0.78rem;
+        color: #6b7f8f;
+        text-align: center;
+        margin-bottom: 8px;
+      }
+
+      /* أزرار الأيام السريعة */
+      #quickDaysBtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 14px;
+      }
+      .qday-btn {
+        padding: 7px 14px;
+        border: 2px solid #d0e8f0;
+        border-radius: 20px;
+        background: white;
+        color: #1a2530;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .qday-btn.selected {
+        background: #1a6b8a;
+        color: white;
+        border-color: #1a6b8a;
+      }
+
+      /* حقل التاريخ */
+      #customDate {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #d0e8f0;
+        border-radius: 12px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.92rem;
+        text-align: center;
+        color: #1a2530;
+        margin-bottom: 16px;
+        outline: none;
+      }
+
+      /* أزرار الـ modal */
+      .modal-actions {
+        display: flex;
+        gap: 10px;
+      }
+      .btn-cancel-modal {
+        flex: 1;
+        padding: 11px;
+        border: 2px solid #d0e8f0;
+        border-radius: 12px;
+        background: white;
+        color: #6b7f8f;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-confirm-modal {
+        flex: 2;
+        padding: 11px;
+        border: none;
+        border-radius: 12px;
+        background: #1a6b8a;
+        color: white;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.88rem;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      /* ===== شريط الموعد ===== */
+      #pickupBanner {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        background: #e67e22;
+        color: white;
+        border-radius: 10px;
+        padding: 9px 13px;
+        margin-top: 8px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.84rem;
+        font-weight: 700;
+      }
+      #pickupBanner button {
+        background: rgba(255,255,255,0.25);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        padding: 3px 9px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
+
+      /* ===== زر الموعد ===== */
+      #btn-pickup-date {
+        background: #e67e22;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 6px;
+        width: 100%;
+      }
+
+      /* ===== زر صفحة المواعيد ===== */
+      #btn-pickup-page {
+        background: #1a6b8a;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* ===== القائمة الجانبية الاحترافية ===== */
+      #menuToggle {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        z-index: 500;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        border: none;
+        background: #1a2530;
+        color: white;
+        font-size: 1.3rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+      }
+
+      #sidebarOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 899;
+      }
+      #sidebarOverlay.open { display: block; }
+
+      #sidebar {
+        position: fixed;
+        top: 0;
+        right: -300px;
+        width: 280px;
+        height: 100%;
+        background: #ffffff;
+        z-index: 900;
+        box-shadow: -4px 0 18px rgba(0,0,0,0.15);
+        transition: right 0.28s ease;
+        display: flex;
+        flex-direction: column;
+        font-family: 'Cairo', sans-serif;
+      }
+      #sidebar.open { right: 0; }
+
+      .sidebar-header {
+        background: #1a2530;
+        color: white;
+        padding: 22px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .sidebar-header .avatar-shop {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #1a6b8a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        flex-shrink: 0;
+      }
+      .sidebar-header .shop-name {
+        font-size: 0.98rem;
+        font-weight: 800;
+      }
+      .sidebar-header .shop-sub {
+        font-size: 0.72rem;
+        color: #b7c3cc;
+        margin-top: 2px;
+      }
+
+      .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        padding: 10px 0;
+        overflow-y: auto;
+      }
+      .sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 18px;
+        background: none;
+        border: none;
+        text-align: right;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1a2530;
+        cursor: pointer;
+        width: 100%;
+      }
+      .sidebar-item:hover { background: #f2f7fa; }
+      .sidebar-item .icon {
+        width: 26px;
+        text-align: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+      }
+      .sidebar-divider {
+        height: 1px;
+        background: #eef2f5;
+        margin: 8px 14px;
+      }
+
+      /* ===== نافذة إعدادات المحل (الاسم والهاتف) ===== */
+      #setupModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.7);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+      #setupModal .modal-box {
+        border-radius: 20px;
+        animation: none;
+      }
+      .setup-input {
+        width: 100%;
+        padding: 11px;
+        border: 2px solid #d0e8f0;
+        border-radius: 12px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.92rem;
+        text-align: center;
+        color: #1a2530;
+        margin-bottom: 12px;
+        outline: none;
+        box-sizing: border-box;
+      }
+
+      /* ===== نافذة تعديل الوصل (حذف/تنقيص قطعة) ===== */
+      #editBillModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        z-index: 999;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      #editBillList {
+        max-height: 320px;
+        overflow-y: auto;
+        margin-bottom: 14px;
+      }
+      .edit-bill-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 6px;
+        border-bottom: 1px solid #eef4f7;
+        font-family: 'Cairo', sans-serif;
+      }
+      .edit-bill-name {
+        flex: 1;
+        font-size: 0.9rem;
+        color: #1a2530;
+        font-weight: 700;
+      }
+      .edit-bill-price {
+        font-size: 0.85rem;
+        color: #6b7f8f;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .edit-bill-actions {
+        display: flex;
+        gap: 6px;
+      }
+      .edit-bill-actions button {
+        border: 2px solid #d0e8f0;
+        background: white;
+        border-radius: 10px;
+        padding: 5px 9px;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      #btn-edit-bill {
+        background: #6b7f8f;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 6px;
+        width: 100%;
+      }
+
+      /* ===== عرض الرقم المُركّب ===== */
+      #numberDisplayWrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      #numberDisplay {
+        min-width: 40px;
+        text-align: center;
+        font-family: 'Cairo', sans-serif;
+        font-size: 1.1rem;
+        font-weight: 900;
+        color: #1a6b8a;
+      }
+      #btn-clear-number {
+        background: #f5f5f5;
+        border: 2px solid #d0e8f0;
+        border-radius: 10px;
+        padding: 4px 10px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #6b7f8f;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- زر فتح القائمة الجانبية -->
+    <button id="menuToggle" onclick="toggleSidebar()">☰</button>
+
+    <!-- الخلفية الداكنة عند فتح القائمة -->
+    <div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- القائمة الجانبية الاحترافية -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <div class="avatar-shop">🏪</div>
+        <div>
+          <div class="shop-name" id="sidebarShopName">اسم المحل</div>
+          <div class="shop-sub" id="sidebarShopPhone">رقم الهاتف</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="sidebar-item" onclick="showReceipts()">
+          <span class="icon">🧾</span> عرض الوصولات
+        </button>
+        <button class="sidebar-item" onclick="showPickup()">
+          <span class="icon">📅</span> المواعيد
+        </button>
+        <button class="sidebar-item" onclick="showRecei()">
+          <span class="icon">⚙️</span> إدارة الأثمنة والملابس
+        </button>
+        <button class="sidebar-item" onclick="stats()">
+          <span class="icon">📊</span> الإحصائيات
+        </button>
+
+        <div class="sidebar-divider"></div>
+
+        <button class="sidebar-item" onclick="openShopSettings(); closeSidebar();">
+          <span class="icon">🏪</span> تعديل اسم المحل ورقم الهاتف
+        </button>
+      </nav>
+    </aside>
+
+    <!-- الصفحة -->
+    <div class="container">
+      <!-- الجوز 1 -->
+      <div id="aljoz1">
+        <div class="info-row">
+          <div>📅 التاريخ: <span id="todayDate"></span></div>
+          <div id="ido">🆔 رقم الوصل: <span id="receiptId">----</span></div>
+        </div>
+
+        <div id="clin" style="display:flex;justify-content:space-between">
+          <input type="tel" id="whatsappNumber" placeholder="أدخل رقم واتساب" />
+          <input type="text" id="nameclione" placeholder="أدخل اسم الزبون" />
+        </div>
+
+        <textarea id="output" placeholder="الملابس المختارة..." readonly></textarea>
+
+        <!-- ← زر تعديل الوصل: حذف أو تنقيص قطعة معينة -->
+        <button id="btn-edit-bill" onclick="openEditBillModal()">
+          ✏️ تعديل / حذف قطعة من الوصل
+        </button>
+
+        <!-- ← زر تحديد الموعد -->
+        <button id="btn-pickup-date" onclick="openPickupModal()">
+          📅 حدد موعد الاستلام
+        </button>
+
+        <!-- ← شريط الموعد المختار -->
+        <div id="pickupBanner">
+          <span id="bannerText">📅 موعد الاستلام: —</span>
+          <button onclick="clearPickup()">✕ حذف</button>
+        </div>
+
+        <div class="options">
+          <label><input type="checkbox" id="fastWash" /> ⚡ تصبين سريع</label>
+          <label><input type="checkbox" id="paid" /> ✅ تم الدفع</label>
+        </div>
+
+        <div class="actions">
+          <button class="clear" onclick="clearAll()">مسح الكل</button>
+          <button class="print" onclick="sendToWhatsapp()">📲 إرسال واتساب</button>
+        </div>
+
+        <div class="total" id="total">المجموع: 0 درهم</div>
+      </div>
+
+      <!-- الجوز 2 -->
+      <div id="aljoz2">
+        <div class="tabs">
+          <div class="tab active" onclick="showCategory('m')">التحداد</div>
+          <div class="tab" onclick="showCategory('s')">🧼 التصبين+التحداد</div>
+          <div class="tab" onclick="showCategory('sb')">🟣الصباغة</div>
+        </div>
+
+        <!-- ← عرض الرقم المُركّب + زر مسح -->
+        <div id="numberDisplayWrap">
+          <span>الكمية:</span>
+          <span id="numberDisplay"></span>
+          <button id="btn-clear-number" onclick="clearSelectedNumber()">❌ مسح</button>
+        </div>
+
+        <div class="numbers">
+          <button onclick="selectNumber(1, event)">1</button>
+          <button onclick="selectNumber(2, event)">2</button>
+          <button onclick="selectNumber(3, event)">3</button>
+          <button onclick="selectNumber(4, event)">4</button>
+          <button onclick="selectNumber(5, event)">5</button>
+          <button onclick="selectNumber(6, event)">6</button>
+          <button onclick="selectNumber(7, event)">7</button>
+          <button onclick="selectNumber(8, event)">8</button>
+          <button onclick="selectNumber(9, event)">9</button>
+          <button onclick="selectNumber(0, event)">0</button>
+        </div>
+
+        <div class="items" id="itemsContainer"></div>
+
+        
+      </div>
+    </div>
+
+    <!-- قائمة الوصولات -->
+    <div id="receiptsList" style="margin:20px;padding:10px;background:#eee;border-radius:10px;display:none;">
+      <h3>📜 قائمة الوصولات السابقة:</h3>
+      <ul id="receiptsUl" style="list-style:none;padding:0"></ul>
+    </div>
+
+    <!-- ===== Modal إعدادات المحل: أول مرة فقط، أو للتعديل لاحقًا ===== -->
+    <div id="setupModal">
+      <div class="modal-box">
+        <div class="modal-title">🏪 مرحبًا بيك!</div>
+        <p class="modal-label">أدخل معلومات محلك باش تظهر فـ كل وصل</p>
+
+        <input type="text" id="setupShopName" class="setup-input" placeholder="اسم المحل (مثال: مصبنة البهجة)" />
+        <input type="tel" id="setupShopPhone" class="setup-input" placeholder="رقم هاتف المحل" />
+        <input type="password" id="setupDeletePin" class="setup-input" inputmode="numeric" placeholder="رمز تأكيد حذف الوصولات (افتراضي: 2004)" />
+
+        <div class="modal-actions">
+          <button class="btn-confirm-modal" onclick="saveShopSetup()" style="flex:1">✅ حفظ ومتابعة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Modal تعديل الوصل ===== -->
+    <div id="editBillModal">
+      <div class="modal-box">
+        <div class="modal-handle"></div>
+        <div class="modal-title">✏️ تعديل الوصل</div>
+        <p class="modal-label">➖ لتنقيص وحدة واحدة، 🗑️ لحذف القطعة كاملة</p>
+
+        <div id="editBillList"></div>
+
+        <div class="modal-actions">
+          <button class="btn-confirm-modal" onclick="closeEditBillModal()" style="flex:1">✅ تم</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Modal تحديد الموعد ===== -->
+    <div id="pickupModal">
+      <div class="modal-box">
+        <div class="modal-handle"></div>
+        <div class="modal-title">📅 موعد استلام الملابس</div>
+
+        <p class="modal-label">اختر سريعًا</p>
+        <div id="quickDaysBtns"></div>
+
+        <p class="modal-label">أو اختر تاريخًا</p>
+        <input type="date" id="customDate" />
+
+        <div class="modal-actions">
+          <button class="btn-cancel-modal" onclick="closePickupModal()">إلغاء</button>
+          <button class="btn-confirm-modal" onclick="confirmPickup()">✅ تأكيد الموعد</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
