@@ -439,19 +439,79 @@
       }
       .ezw-qr-btn.full { grid-column: span 2; }
       .ezw-qr-btn.share { background: #16a34a; color: #fff; }
+      .ezw-qr-btn.smart-wa { background: #15803d; color: #fff; font-size: 0.92rem; padding: 13px 12px; }
       .ezw-qr-btn.copy { background: #1a6b8a; color: #fff; }
       .ezw-qr-btn.dl { background: #e8f0fe; color: #1a2530; }
+      .ezw-qr-btn.vcf { background: #f8fafc; color: #1a2530; border: 1.5px solid #cbd5e1; }
       .ezw-qr-btn.wa-text { background: #eefbf3; color: #15803d; border: 1.5px solid #bbf7d0; }
       .ezw-qr-btn.close { background: #f1f5f9; color: #475569; margin-top: 8px; width: 100%; }
+      .ezw-qr-hint {
+        font-size: 0.75rem;
+        color: #475569;
+        background: #f1f5f9;
+        border-radius: 10px;
+        padding: 7px 10px;
+        margin-bottom: 10px;
+        line-height: 1.5;
+      }
       .ezw-qr-status {
-        min-height: 18px;
-        font-size: 0.78rem;
+        min-height: 20px;
+        font-size: 0.8rem;
         color: #16a34a;
         font-weight: 700;
         margin-top: 8px;
+        line-height: 1.6;
+      }
+      .ezw-qr-status a {
+        color: #15803d;
+        text-decoration: underline;
+        font-weight: 800;
       }
     `;
     document.head.appendChild(style);
+  }
+
+  function escapeVCard(str) {
+    return String(str || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .trim();
+  }
+
+  function downloadVCard(receipt) {
+    const normalizedPhone = normalizePhoneMA(receipt.number);
+    if (!normalizedPhone) return false;
+    const shopName = localStorage.getItem('shopName') || 'EZWash';
+    const rawName = (receipt.name || '').trim() || `زبون #${receipt.id || ''}`.trim();
+    const displayName = `${rawName} - ${shopName}`;
+    const vcard = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `FN:${escapeVCard(displayName)}`,
+      `N:${escapeVCard(displayName)};;;;`,
+      `TEL;TYPE=CELL:+${normalizedPhone}`,
+      `NOTE:${escapeVCard(`وصل رقم #${receipt.id || ''} | ${getReceiptCode(receipt)}`)}`,
+      'END:VCARD'
+    ].join('\r\n');
+    const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ezwash-client-${receipt.id || normalizedPhone}.vcf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  }
+
+  function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function openReceiptCardModal(receipt, options = {}) {
@@ -473,16 +533,23 @@
     const blob = await canvasToBlob(canvas);
     const fileName = `ezwash-receipt-${receipt.id || 'ticket'}.png`;
 
+    const normalizedPhone = normalizePhoneMA(receipt.number);
+    const shopName = localStorage.getItem('shopName') || 'مصبنة البهجة';
+    const shortMsg = `السلام عليكم، هذا وصل رقم #${receipt.id || ''} من ${shopName} (الرمز: ${code}). قدّم صورة الوصل عند الاستلام.`;
+    const directWaUrl = options.whatsappUrl || (normalizedPhone ? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(shortMsg)}` : '');
+
     modal.innerHTML = `
       <div class="ezw-qr-box">
         <div class="ezw-qr-title">🎫 بطاقة الوصل مع QR</div>
         <div class="ezw-qr-sub">الرمز: <strong dir="ltr">${escapeText(code)}</strong> (بدون أي رابط)</div>
         <img class="ezw-qr-preview" src="${dataUrl}" alt="Receipt QR Card" />
+        ${directWaUrl ? `<div class="ezw-qr-hint">لإرسال الصورة لرقم غير محفوظ: اضغط الزر الأخضر، ثم اضغط <strong>لصق (Ctrl+V)</strong> داخل محادثة واتساب.</div>` : ''}
         <div class="ezw-qr-actions">
+          ${directWaUrl ? `<button class="ezw-qr-btn smart-wa full" id="ezwBtnCopyOpenWa">📋 نسخ الصورة وفتح محادثة الزبون</button>` : ''}
           <button class="ezw-qr-btn share full" id="ezwBtnShare">📲 مشاركة صورة الوصل</button>
           <button class="ezw-qr-btn copy" id="ezwBtnCopy">📋 نسخ الصورة</button>
           <button class="ezw-qr-btn dl" id="ezwBtnDownload">💾 تحميل الصورة</button>
-          ${options.whatsappUrl ? `<button class="ezw-qr-btn wa-text full" id="ezwBtnWaText">💬 فتح واتساب بالنص أيضاً</button>` : ''}
+          ${normalizedPhone ? `<button class="ezw-qr-btn vcf full" id="ezwBtnVcf">👤 حفظ الرقم في جهات الاتصال (.vcf)</button>` : ''}
         </div>
         <div class="ezw-qr-status" id="ezwQrStatus"></div>
         <button class="ezw-qr-btn close" id="ezwBtnClose">إغلاق</button>
@@ -494,6 +561,40 @@
       statusEl.style.color = isErr ? '#dc2626' : '#16a34a';
       statusEl.textContent = msg;
     };
+
+    const copyOpenBtn = modal.querySelector('#ezwBtnCopyOpenWa');
+    if (copyOpenBtn && directWaUrl) {
+      copyOpenBtn.onclick = async () => {
+        let copied = false;
+        try {
+          if (navigator.clipboard && global.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+
+        if (!copied) {
+          downloadBlob(blob, fileName);
+        }
+
+        const win = global.open(directWaUrl, '_blank');
+        if (!win) {
+          statusEl.style.color = '#16a34a';
+          const actionMsg = copied
+            ? '✅ تم نسخ الصورة! '
+            : '✅ تم تحميل الصورة! ';
+          statusEl.innerHTML = `${actionMsg}<a href="${escapeText(directWaUrl)}" target="_blank" rel="noopener">اضغط هنا لفتح محادثة الزبون</a> ثم الصق الصورة.`;
+        } else {
+          setStatus(
+            copied
+              ? '✅ تم نسخ الصورة وفتح المحادثة — الصقها في واتساب وأرسل!'
+              : '✅ تم تحميل الصورة وفتح المحادثة — أرفق الصورة من المعرض وأرسل!'
+          );
+        }
+      };
+    }
 
     modal.querySelector('#ezwBtnShare').onclick = async () => {
       const file = new File([blob], fileName, { type: 'image/png' });
@@ -526,19 +627,18 @@
     };
 
     modal.querySelector('#ezwBtnDownload').onclick = () => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(blob, fileName);
       setStatus('✅ تم تحميل صورة الوصل');
     };
 
-    const waBtn = modal.querySelector('#ezwBtnWaText');
-    if (waBtn && options.whatsappUrl) {
-      waBtn.onclick = () => {
-        global.open(options.whatsappUrl, '_blank');
+    const vcfBtn = modal.querySelector('#ezwBtnVcf');
+    if (vcfBtn) {
+      vcfBtn.onclick = () => {
+        if (downloadVCard(receipt)) {
+          setStatus('✅ تم تجهيز ملف جهة الاتصال — افتحه لحفظ الرقم.');
+        } else {
+          setStatus('لا يوجد رقم هاتف صالح في هذا الوصل.', true);
+        }
       };
     }
 
