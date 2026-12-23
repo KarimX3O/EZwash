@@ -534,8 +534,7 @@
     const fileName = `ezwash-receipt-${receipt.id || 'ticket'}.png`;
 
     const normalizedPhone = normalizePhoneMA(receipt.number);
-    const shopName = localStorage.getItem('shopName') || 'مصبنة البهجة';
-    const shortMsg = `السلام عليكم، هذا وصل رقم #${receipt.id || ''} من ${shopName} (الرمز: ${code}). قدّم صورة الوصل عند الاستلام.`;
+    const shortMsg = 'السلام عليكم، شكراً على ثقتك 🙏';
     const directWaUrl = options.whatsappUrl || (normalizedPhone ? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(shortMsg)}` : '');
 
     modal.innerHTML = `
@@ -598,7 +597,7 @@
 
     modal.querySelector('#ezwBtnShare').onclick = async () => {
       const file = new File([blob], fileName, { type: 'image/png' });
-      const text = `وصل رقم #${receipt.id || ''} — الرمز: ${code}`;
+      const text = 'السلام عليكم، شكراً على ثقتك 🙏';
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: `وصل #${receipt.id || ''}`, text });

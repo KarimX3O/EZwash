@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ezwash-cache-v4';
+const CACHE_NAME = 'ezwash-cache-v5';
 // قائمة بجميع الملفات الأساسية التي يجب تخزينها مؤقتًا
 const urlsToCache = [
   './',

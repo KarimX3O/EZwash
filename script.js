@@ -327,7 +327,9 @@ async function sendToWhatsapp() {
   let phone = (typeof EZWashQR !== 'undefined')
     ? EZWashQR.normalizePhoneMA(number)
     : (number.startsWith("0") ? "212" + number.substring(1) : (number.startsWith("212") ? number : "212" + number));
-  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(receiptContent)}`;
+  const shortWaMessage = `السلام عليكم، شكراً على ثقتك 🙏`;
+  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(shortWaMessage)}`;
+  const fallbackWhatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(receiptContent)}`;
 
   clearAll();
 
@@ -339,7 +341,7 @@ async function sendToWhatsapp() {
       console.error("❌ تعذر توليد بطاقة QR:", err);
     }
   }
-  window.open(whatsappUrl, '_blank');
+  window.open(fallbackWhatsappUrl, '_blank');
 }
 
 // --- 6.5 تعديل الوصل: حذف قطعة معينة أو تنقيص كميتها ---
