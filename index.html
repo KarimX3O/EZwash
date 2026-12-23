@@ -198,6 +198,27 @@
         box-shadow: 0 3px 10px rgba(0,0,0,0.18);
       }
 
+      #quickScanBtn {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 500;
+        height: 46px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: none;
+        background: #1a6b8a;
+        color: white;
+        font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+      }
+
       #sidebarOverlay {
         display: none;
         position: fixed;
@@ -409,6 +430,8 @@
   <body>
     <!-- زر فتح القائمة الجانبية -->
     <button id="menuToggle" onclick="toggleSidebar()">☰</button>
+    <!-- زر سريع لمسح QR -->
+    <button id="quickScanBtn" onclick="showScanner()">📷 مسح QR</button>
 
     <!-- الخلفية الداكنة عند فتح القائمة -->
     <div id="sidebarOverlay" onclick="closeSidebar()"></div>
@@ -424,6 +447,9 @@
       </div>
 
       <nav class="sidebar-nav">
+        <button class="sidebar-item" onclick="showScanner()">
+          <span class="icon">📷</span> مسح QR الوصل
+        </button>
         <button class="sidebar-item" onclick="showReceipts()">
           <span class="icon">🧾</span> عرض الوصولات
         </button>
@@ -580,6 +606,8 @@
       </div>
     </div>
 
+    <script src="./lib/qrcode.min.js"></script>
+    <script src="./qr-receipt.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

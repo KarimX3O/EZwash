@@ -285,20 +285,29 @@ async function sendToWhatsapp() {
   if (ridElem) ridElem.textContent = formattedId;
   localStorage.setItem('lastReceiptId', lastId);
 
+  const qrCode = (typeof EZWashQR !== 'undefined')
+    ? EZWashQR.generateReceiptQRCode()
+    : `EZW-ID-${formattedId}`;
+
   const receiptRecord = {
-    id: formattedId, date: dateString, name: name,
+    id: formattedId, qrCode: qrCode, date: dateString, name: name,
     number: number, content: output, total: totalPrice,
     fast: isFast, paid: isPaid,
-    pickupDate: selectedPickupDate || null
+    pickupDate: selectedPickupDate || null,
+    delivered: false
   };
 
   try {
     const db = await openDB();
-    const tx = db.transaction(storeName, "readwrite");
-    tx.objectStore(storeName).put(receiptRecord);
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).put(receiptRecord);
+      tx.oncomplete = resolve;
+      tx.onerror = reject;
+    });
   } catch (err) { console.error("❌ فشل الحفظ:", err); }
 
-  output = output.split('\n').map(line => {
+  const cleanOutput = output.split('\n').map(line => {
     return line.replace(/\s\[.*?\]\s/, ' ');
   }).join('\n');
 
@@ -314,10 +323,23 @@ async function sendToWhatsapp() {
   const shopPhone = localStorage.getItem('shopPhone') || '';
   const contactLine = shopPhone ? `\n📞 للتواصل: ${shopPhone}` : '';
 
-  let receiptContent = `السلام عليكم ${shopName} ترحب بيكم 👋\nوصل رقم: ${formattedId}\nالتاريخ: ${dateString}\nالاسم: ${name}\n\n${output}\n---------------------\n💰 المجموع: ${totalPrice} درهم${pickupLine}\n${isPaid ? "✅ تم الدفع" : ""}${contactLine}\nشكرا على ثقتكم 🙏`;
-  let phone = number.startsWith("0") ? "212" + number.substring(1) : (number.startsWith("212") ? number : "212" + number);
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(receiptContent)}`, '_blank');
+  let receiptContent = `السلام عليكم ${shopName} ترحب بيكم 👋\nوصل رقم: ${formattedId}\nرمز الاستلام: ${qrCode}\nالتاريخ: ${dateString}\nالاسم: ${name}\n\n${cleanOutput}\n---------------------\n💰 المجموع: ${totalPrice} درهم${pickupLine}\n${isPaid ? "✅ تم الدفع" : ""}${contactLine}\nشكرا على ثقتكم 🙏`;
+  let phone = (typeof EZWashQR !== 'undefined')
+    ? EZWashQR.normalizePhoneMA(number)
+    : (number.startsWith("0") ? "212" + number.substring(1) : (number.startsWith("212") ? number : "212" + number));
+  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(receiptContent)}`;
+
   clearAll();
+
+  if (typeof EZWashQR !== 'undefined' && typeof qrcode === 'function') {
+    try {
+      await EZWashQR.openReceiptCardModal(receiptRecord, { whatsappUrl });
+      return;
+    } catch (err) {
+      console.error("❌ تعذر توليد بطاقة QR:", err);
+    }
+  }
+  window.open(whatsappUrl, '_blank');
 }
 
 // --- 6.5 تعديل الوصل: حذف قطعة معينة أو تنقيص كميتها ---
@@ -477,6 +499,7 @@ function clearPickup() {
 }
 
 // --- 8. دالات التنقل ---
+function showScanner() { window.location.href = 'scanner.html'; }
 function showReceipts() { window.location.href = 'receipts.html'; }
 function showRecei() { window.location.href = 'items.html'; }
 function stats() { window.location.href = 'stats.html'; }
@@ -508,6 +531,11 @@ window.addEventListener('load', () => {
   if (document.getElementById("itemsContainer")) {
     checkFirstTimeSetup(); // ← يفتح نافذة الإعدادات أول مرة فقط
     loadPricesFromDB();
+    if (typeof EZWashQR !== 'undefined') {
+      EZWashQR.setupGlobalScannerListener((code) => {
+        window.location.href = `scanner.html?code=${encodeURIComponent(code)}`;
+      });
+    }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW failed', err));
     }

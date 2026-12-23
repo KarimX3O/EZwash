@@ -219,6 +219,31 @@
     }
     .delete-btn:hover { background: #c0392b; }
 
+    .qr-btn {
+      position: absolute;
+      top: 10px;
+      left: 56px;
+      background: #1a6b8a;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .qr-btn:hover { background: #14556e; }
+
+    .scan-link {
+      text-decoration: none;
+      background: #1a6b8a;
+      color: white;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .scan-link:hover { background: #14556e; }
+
     /* ─── رسالة فارغ ─── */
     .empty-msg {
       text-align: center;
@@ -293,6 +318,7 @@
   <div class="topbar">
     <a class="back-btn" href="index.html">→ رجوع</a>
     <h2>📜 الوصولات</h2>
+    <a class="scan-link" href="scanner.html">📷 مسح QR</a>
   </div>
 
 
@@ -339,6 +365,8 @@
   <div class="search-total" id="searchTotal"></div>
   <div id="receiptsContainer"></div>
 
+<script src="./lib/qrcode.min.js"></script>
+<script src="./qr-receipt.js"></script>
 <script>
   const dbName = "LaundryDB";
   const storeName = "receiptsStore";
@@ -414,7 +442,8 @@
     return list.filter(r =>
       (r.name && r.name.toLowerCase().includes(q)) ||
       (r.number && r.number.toString().toLowerCase().includes(q)) ||
-      (r.id && r.id.toString().toLowerCase().includes(q))
+      (r.id && r.id.toString().toLowerCase().includes(q)) ||
+      (r.qrCode && r.qrCode.toString().toLowerCase().includes(q))
     );
   }
 
@@ -473,12 +502,15 @@
           ${group.receipts.map(r => `
             <div class="receipt-item" id="rec-${escapeHTML(r.id)}">
               <button class="delete-btn" data-id="${escapeHTML(r.id)}" onclick="deleteReceipt(this.dataset.id)">🗑️</button>
+              <button class="qr-btn" data-id="${escapeHTML(r.id)}" onclick="openReceiptQR(this.dataset.id)" title="عرض ومشاركة QR">QR</button>
               🧾 <strong>رقم:</strong> ${escapeHTML(r.id || '---')} &nbsp;|&nbsp;
               📅 <strong>التاريخ:</strong> ${escapeHTML(r.date || '---')}<br>
               💰 <strong>المجموع:</strong> ${escapeHTML(r.total || '0')} درهم
+              ${r.qrCode ? `&nbsp;|&nbsp; 🎫 <strong dir="ltr">${escapeHTML(r.qrCode)}</strong>` : ''}
               <div class="receipt-tags">
                 ${r.fast ? '<span class="tag tag-fast">⚡ تصبين سريع</span>' : ''}
                 ${r.paid ? '<span class="tag tag-paid">✅ مدفوع</span>' : '<span class="tag tag-unpaid">💷 غير مدفوع</span>'}
+                ${r.delivered ? '<span class="tag" style="background:#dbeafe;color:#1d4ed8">📦 مسلّم</span>' : ''}
               </div>
               <pre>${escapeHTML(r.content || '')}</pre>
             </div>
@@ -488,6 +520,15 @@
 
       container.appendChild(card);
     });
+  }
+
+  async function openReceiptQR(id) {
+    const rec = allReceipts.find(r => String(r.id) === String(id));
+    if (!rec) return;
+    const db = await openDB();
+    await EZWashQR.ensureReceiptQRCode(db, rec);
+    await EZWashQR.openReceiptCardModal(rec);
+    render();
   }
 
   function toggleCard(header) {
