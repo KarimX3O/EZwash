@@ -269,24 +269,12 @@
 <div id="cardsList"></div>
 <div id="toast"></div>
 
+<script src="./ezwash-db.js"></script>
 <script>
-  const dbName = "LaundryDB";
+  const dbName = EZWashDB.DB_NAME;
 
   function openDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(dbName, 3);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains("receiptsStore"))
-          db.createObjectStore("receiptsStore", { keyPath: "id" });
-        if (!db.objectStoreNames.contains("itemsStore"))
-          db.createObjectStore("itemsStore", { keyPath: "type" });
-        if (!db.objectStoreNames.contains("debtPayments"))
-          db.createObjectStore("debtPayments", { keyPath: "receiptId" });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = e => reject(e.target.error);
-    });
+    return EZWashDB.openDB();
   }
 
   async function getAllReceipts() {

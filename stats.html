@@ -353,12 +353,17 @@
 <div class="page active" id="page-stats">
   <div class="stat-grid">
     <div class="stat-card wide green">
-      <div class="s-label">💰 إجمالي المداخيل</div>
+      <div class="s-label">💰 إجمالي المداخيل المحصّلة</div>
       <div class="s-value" id="s-totalAll">—</div>
-      <div class="s-unit">درهم</div>
+      <div class="s-unit">درهم (يشمل الوصولات المغلقة)</div>
+    </div>
+    <div class="stat-card wide" style="padding:12px;text-align:center;">
+      <a href="income.html" style="display:block;background:#16a34a;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:800;font-size:14px;">
+        📅 فتح صفحة الدخل اليومي والشهري
+      </a>
     </div>
     <div class="stat-card blue">
-      <div class="s-label">🧾 الوصولات</div>
+      <div class="s-label">🧾 الوصولات النشطة</div>
       <div class="s-value" id="s-count">—</div>
       <div class="s-unit">وصل</div>
     </div>
@@ -368,11 +373,15 @@
       <div class="s-unit">طلب</div>
     </div>
     <div class="stat-card green">
-      <div class="s-label">✅ مدفوع</div>
+      <div class="s-label">✅ مدفوع (نشط)</div>
       <div class="s-value" id="s-paid">—</div>
       <div class="s-unit">وصل</div>
     </div>
-    
+    <div class="stat-card red">
+      <div class="s-label">🔒 مغلق ومحذوف</div>
+      <div class="s-value" id="s-closed">—</div>
+      <div class="s-unit">وصل</div>
+    </div>
   </div>
 
   <div class="section-title">👕 ترتيب القطع حسب الطلب</div>
@@ -406,47 +415,24 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="./ezwash-db.js"></script>
 <script>
 // ══════════════════════════════════════
 //  DB
 // ══════════════════════════════════════
-const DB_NAME    = "LaundryDB";
-const DB_VERSION = 3;
+const DB_NAME    = EZWashDB.DB_NAME;
+const DB_VERSION = EZWashDB.DB_VERSION;
 
 function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-
-    req.onupgradeneeded = (e) => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains("receiptsStore"))
-        db.createObjectStore("receiptsStore", { keyPath: "id" });
-      if (!db.objectStoreNames.contains("itemsStore"))
-        db.createObjectStore("itemsStore", { keyPath: "type" });
-      // جدول الديون الجزئية (المدفوعات التي تمت على وصل)
-      if (!db.objectStoreNames.contains("debtPayments"))
-        db.createObjectStore("debtPayments", { keyPath: "receiptId" });
-    };
-
-    req.onsuccess  = () => resolve(req.result);
-    req.onerror    = () => reject(req.error);
-  });
+  return EZWashDB.openDB();
 }
 
 async function getAllReceipts(db) {
-  return new Promise((resolve) => {
-    const req = db.transaction("receiptsStore","readonly")
-                  .objectStore("receiptsStore").getAll();
-    req.onsuccess = () => resolve(req.result || []);
-  });
+  return EZWashDB.getAllFromStore(db, "receiptsStore");
 }
 
 async function getAllPayments(db) {
-  return new Promise((resolve) => {
-    const req = db.transaction("debtPayments","readonly")
-                  .objectStore("debtPayments").getAll();
-    req.onsuccess = () => resolve(req.result || []);
-  });
+  return EZWashDB.getAllFromStore(db, "debtPayments");
 }
 
 async function savePayment(db, record) {
@@ -475,16 +461,19 @@ async function markReceiptPaid(db, receiptId) {
 // ══════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════
-let _db, _receipts, _payments;
+let _db, _receipts, _payments, _incomeEntries = [], _closedReceipts = [];
 let _modalReceiptId = null;   // الوصل الذي نحن بصدد دفع جزئي له
 
 // ══════════════════════════════════════
 //  INIT
 // ══════════════════════════════════════
 window.onload = async () => {
-  _db       = await openDB();
-  _receipts = await getAllReceipts(_db);
-  _payments = await getAllPayments(_db);
+  _db = await openDB();
+  const unified = await EZWashDB.getUnifiedIncomeEntries(_db);
+  _receipts       = unified.receipts;
+  _payments       = unified.debtPayments;
+  _incomeEntries  = unified.entries;
+  _closedReceipts = unified.closedReceipts;
 
   renderStats();
   renderDebts();
@@ -515,16 +504,15 @@ function escapeHTML(str) {
 function renderStats() {
   const receipts = _receipts;
 
-  const totalAll    = receipts.reduce((s,r) => s + (parseFloat(r.total)||0), 0);
+  const totalAll    = _incomeEntries.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
   const fastCount   = receipts.filter(r => r.fast).length;
   const paidCount   = receipts.filter(r => r.paid).length;
-  const unpaidTotal = receipts.filter(r => !r.paid)
-                              .reduce((s,r) => s + (parseFloat(r.total)||0), 0);
 
   document.getElementById("s-totalAll").textContent = totalAll.toFixed(0);
   document.getElementById("s-count").textContent    = receipts.length;
   document.getElementById("s-fast").textContent     = fastCount;
   document.getElementById("s-paid").textContent     = paidCount;
+  document.getElementById("s-closed").textContent   = _closedReceipts.length;
   
 
   // ترتيب القطع مع إزالة الوسم الداخلي مثل [m|سروال]
@@ -680,6 +668,9 @@ async function payFull(receiptId) {
 
   const receipt   = _receipts.find(r => r.id === receiptId);
   const orig      = parseFloat(receipt?.total) || 0;
+  const existing  = _payments.find(p => p.receiptId === receiptId);
+  const prevPaid  = existing ? Math.min(orig, parseFloat(existing.amountPaid) || 0) : 0;
+  const added     = Math.max(0, +(orig - prevPaid).toFixed(2));
 
   // احفظ في debtPayments
   await savePayment(_db, { receiptId, amountPaid: orig });
@@ -687,12 +678,21 @@ async function payFull(receiptId) {
   // حدّث الوصل نفسه كـ مدفوع
   await markReceiptPaid(_db, receiptId);
 
+  // سجّل المبلغ في سجل الدخل اليومي/الشهري
+  if (receipt) {
+    await EZWashDB.recordPaymentDelta(_db, receipt, prevPaid, added, "payment");
+  }
+
   // حدّث الذاكرة المحلية
   const idx = _receipts.findIndex(r => r.id === receiptId);
   if (idx > -1) _receipts[idx].paid = true;
   const pidx = _payments.findIndex(p => p.receiptId === receiptId);
   if (pidx > -1) _payments[pidx] = { receiptId, amountPaid: orig };
   else _payments.push({ receiptId, amountPaid: orig });
+
+  const unified = await EZWashDB.getUnifiedIncomeEntries(_db);
+  _incomeEntries  = unified.entries;
+  _closedReceipts = unified.closedReceipts;
 
   showToast("✅ تم تسجيل الدفع الكامل");
   renderDebts();
@@ -718,8 +718,9 @@ async function confirmPartial() {
   const receipt  = _receipts.find(r => r.id === _modalReceiptId);
   const orig     = parseFloat(receipt?.total) || 0;
   const existing = _payments.find(p => p.receiptId === _modalReceiptId);
-  const alreadyPaid = existing ? existing.amountPaid : 0;
-  const newTotal    = Math.min(orig, alreadyPaid + amount);
+  const alreadyPaid = existing ? Math.min(orig, parseFloat(existing.amountPaid) || 0) : 0;
+  const newTotal    = Math.min(orig, +(alreadyPaid + amount).toFixed(2));
+  const actualAdded = Math.max(0, +(newTotal - alreadyPaid).toFixed(2));
 
   await savePayment(_db, { receiptId: _modalReceiptId, amountPaid: newTotal });
 
@@ -730,12 +731,21 @@ async function confirmPartial() {
     if (idx > -1) _receipts[idx].paid = true;
   }
 
+  // سجّل المبلغ في سجل الدخل اليومي/الشهري
+  if (receipt) {
+    await EZWashDB.recordPaymentDelta(_db, receipt, alreadyPaid, actualAdded, "partial");
+  }
+
   const pidx = _payments.findIndex(p => p.receiptId === _modalReceiptId);
   if (pidx > -1) _payments[pidx].amountPaid = newTotal;
   else _payments.push({ receiptId: _modalReceiptId, amountPaid: newTotal });
 
+  const unified = await EZWashDB.getUnifiedIncomeEntries(_db);
+  _incomeEntries  = unified.entries;
+  _closedReceipts = unified.closedReceipts;
+
   closeModal();
-  showToast(`💳 تم تسجيل دفع ${amount} درهم`);
+  showToast(`💳 تم تسجيل دفع ${actualAdded} درهم`);
   renderDebts();
   renderStats();
 }

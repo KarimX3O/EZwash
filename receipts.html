@@ -366,29 +366,17 @@
   <div id="receiptsContainer"></div>
 
 <script src="./lib/qrcode.min.js"></script>
+<script src="./ezwash-db.js"></script>
 <script src="./qr-receipt.js"></script>
 <script>
-  const dbName = "LaundryDB";
+  const dbName = EZWashDB.DB_NAME;
   const storeName = "receiptsStore";
 
   let allReceipts = [];
   let currentFilter = 'all';
 
   function openDB() {
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(dbName, 3);
-      request.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(storeName))
-          db.createObjectStore(storeName, { keyPath: "id" });
-        if (!db.objectStoreNames.contains("itemsStore"))
-          db.createObjectStore("itemsStore", { keyPath: "type" });
-        if (!db.objectStoreNames.contains("debtPayments"))
-          db.createObjectStore("debtPayments", { keyPath: "receiptId" });
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    return EZWashDB.openDB();
   }
 
   async function loadReceipts() {
@@ -591,23 +579,18 @@
     try {
       const db = await openDB();
 
-      const receipts = await new Promise(res => {
-        const req = db.transaction("receiptsStore","readonly")
-                      .objectStore("receiptsStore").getAll();
-        req.onsuccess = () => res(req.result || []);
-      });
-
-      const payments = await new Promise(res => {
-        const req = db.transaction("debtPayments","readonly")
-                      .objectStore("debtPayments").getAll();
-        req.onsuccess = () => res(req.result || []);
-      });
+      const receipts = await EZWashDB.getAllFromStore(db, "receiptsStore");
+      const payments = await EZWashDB.getAllFromStore(db, "debtPayments");
+      const income = await EZWashDB.getAllFromStore(db, "incomeStore");
+      const closedReceipts = await EZWashDB.getAllFromStore(db, "closedReceiptsStore");
 
       const backup = {
-        version: 1,
+        version: 2,
         exportDate: new Date().toLocaleDateString('ar-MA'),
         receipts,
-        payments
+        payments,
+        income,
+        closedReceipts
       };
 
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -659,12 +642,34 @@
       });
 
       // استيراد المدفوعات
-      if (backup.payments && backup.payments.length > 0) {
+      await new Promise((res, rej) => {
+        const tx    = db.transaction("debtPayments","readwrite");
+        const store = tx.objectStore("debtPayments");
+        store.clear();
+        (backup.payments || []).forEach(p => store.put(p));
+        tx.oncomplete = res;
+        tx.onerror    = rej;
+      });
+
+      // استيراد سجل الدخل (إذا وجد في النسخة الاحتياطية)
+      if (Array.isArray(backup.income)) {
         await new Promise((res, rej) => {
-          const tx    = db.transaction("debtPayments","readwrite");
-          const store = tx.objectStore("debtPayments");
+          const tx    = db.transaction("incomeStore","readwrite");
+          const store = tx.objectStore("incomeStore");
           store.clear();
-          backup.payments.forEach(p => store.put(p));
+          backup.income.forEach(entry => store.put(entry));
+          tx.oncomplete = res;
+          tx.onerror    = rej;
+        });
+      }
+
+      // استيراد الوصولات المغلقة (إذا وجدت في النسخة الاحتياطية)
+      if (Array.isArray(backup.closedReceipts)) {
+        await new Promise((res, rej) => {
+          const tx    = db.transaction("closedReceiptsStore","readwrite");
+          const store = tx.objectStore("closedReceiptsStore");
+          store.clear();
+          backup.closedReceipts.forEach(c => store.put(c));
           tx.oncomplete = res;
           tx.onerror    = rej;
         });

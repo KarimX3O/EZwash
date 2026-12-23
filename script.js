@@ -3,8 +3,9 @@ const dbName = "LaundryDB";
 const storeName = "receiptsStore";
 
 function openDB() {
+  if (typeof EZWashDB !== "undefined") return EZWashDB.openDB();
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(dbName, 3);
+    const request = indexedDB.open(dbName, 4);
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
       if (!db.objectStoreNames.contains("receiptsStore")) {
@@ -15,6 +16,12 @@ function openDB() {
       }
       if (!db.objectStoreNames.contains("debtPayments")) {
         db.createObjectStore("debtPayments", { keyPath: "receiptId" });
+      }
+      if (!db.objectStoreNames.contains("incomeStore")) {
+        db.createObjectStore("incomeStore", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("closedReceiptsStore")) {
+        db.createObjectStore("closedReceiptsStore", { keyPath: "id" });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -289,8 +296,12 @@ async function sendToWhatsapp() {
     ? EZWashQR.generateReceiptQRCode()
     : `EZW-ID-${formattedId}`;
 
+  const dateISO = (typeof EZWashDB !== 'undefined')
+    ? EZWashDB.toLocalDateISO()
+    : new Date().toISOString().slice(0, 10);
+
   const receiptRecord = {
-    id: formattedId, qrCode: qrCode, date: dateString, name: name,
+    id: formattedId, qrCode: qrCode, date: dateString, dateISO: dateISO, name: name,
     number: number, content: output, total: totalPrice,
     fast: isFast, paid: isPaid,
     pickupDate: selectedPickupDate || null,
@@ -305,6 +316,9 @@ async function sendToWhatsapp() {
       tx.oncomplete = resolve;
       tx.onerror = reject;
     });
+    if (isPaid && typeof EZWashDB !== 'undefined') {
+      await EZWashDB.addIncomeEntry(db, receiptRecord, totalPrice, { dateISO, source: "new" });
+    }
   } catch (err) { console.error("❌ فشل الحفظ:", err); }
 
   const cleanOutput = output.split('\n').map(line => {
@@ -504,6 +518,7 @@ function clearPickup() {
 function showScanner() { window.location.href = 'scanner.html'; }
 function showReceipts() { window.location.href = 'receipts.html'; }
 function showRecei() { window.location.href = 'items.html'; }
+function showIncome() { window.location.href = 'income.html'; }
 function stats() { window.location.href = 'stats.html'; }
 function showPickup() { window.location.href = 'pickup.html'; }
 

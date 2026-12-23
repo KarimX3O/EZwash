@@ -269,7 +269,73 @@
     .btn-deliver.done { background: #64748b; color: #fff; }
     .btn-call { background: #e8f4f8; color: #1a6b8a; }
     .btn-qr { background: #f1f5f9; color: #1a2530; }
+    .btn-finish-delete {
+      background: #dc2626;
+      color: #fff;
+      font-weight: 800;
+      margin-top: 2px;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+    }
+    .btn-finish-delete:hover { background: #b91c1c; }
+    .btn-finish-locked {
+      background: #e2e8f0;
+      color: #64748b;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .btn-income-link {
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     .btn-rescan { background: #1a2530; color: #fff; grid-column: span 2; margin-top: 4px; }
+
+    .income-nav-btn {
+      background: #16a34a;
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .closed-alert-box {
+      background: #fef2f2;
+      border: 2px solid #fca5a5;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      color: #991b1b;
+    }
+    .closed-alert-box .big-ico { font-size: 2.3rem; display: block; margin-bottom: 6px; }
+    .closed-alert-box h3 { font-size: 1.05rem; font-weight: 900; margin-bottom: 8px; }
+    .closed-alert-box .c-meta {
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      font-size: 0.85rem;
+      color: #1e293b;
+      line-height: 1.8;
+      border: 1px solid #fecaca;
+    }
+
+    .closed-success-box {
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      color: #166534;
+    }
+    .closed-success-box .big-ico { font-size: 2.4rem; display: block; margin-bottom: 6px; }
+    .closed-success-box h3 { font-size: 1.05rem; font-weight: 900; margin-bottom: 6px; }
+    .closed-success-box p { font-size: 0.86rem; line-height: 1.7; margin-bottom: 14px; color: #14532d; }
 
     .toast {
       position: fixed;
@@ -296,7 +362,7 @@
   <div class="topbar">
     <a class="back-btn" href="index.html">→ الرئيسية</a>
     <h1>📷 مسح QR الوصل</h1>
-    <div style="width:68px"></div>
+    <a class="income-nav-btn" href="income.html">💰 الدخل</a>
   </div>
 
   <div class="wrap">
@@ -341,10 +407,11 @@
 
   <script src="./lib/qrcode.min.js"></script>
   <script src="./lib/jsQR.min.js"></script>
+  <script src="./ezwash-db.js"></script>
   <script src="./qr-receipt.js"></script>
   <script>
-    const DB_NAME = "LaundryDB";
-    const DB_VERSION = 3;
+    const DB_NAME = EZWashDB.DB_NAME;
+    const DB_VERSION = EZWashDB.DB_VERSION;
 
     let _db = null;
     let _stream = null;
@@ -363,20 +430,7 @@
     }
 
     function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains("receiptsStore"))
-            db.createObjectStore("receiptsStore", { keyPath: "id" });
-          if (!db.objectStoreNames.contains("itemsStore"))
-            db.createObjectStore("itemsStore", { keyPath: "type" });
-          if (!db.objectStoreNames.contains("debtPayments"))
-            db.createObjectStore("debtPayments", { keyPath: "receiptId" });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
+      return EZWashDB.openDB();
     }
 
     function showToast(msg) {
@@ -537,6 +591,50 @@
       });
     }
 
+    function renderClosedWarning(closedRec) {
+      const card = document.getElementById("resultCard");
+      card.style.display = "block";
+      card.innerHTML = `
+        <div class="closed-alert-box">
+          <span class="big-ico">⛔</span>
+          <h3>هذا الوصل سبق إنهاؤه وحذفه!</h3>
+          <p style="font-size:0.86rem;line-height:1.6;">لا يمكن إعادة استعمال هذا الوصل لأن الزبون أتم الدفع وتم إغلاقه مسبقاً.</p>
+          <div class="c-meta">
+            🧾 وصل رقم: <strong>#${escapeHTML(closedRec.id)}</strong><br>
+            🎫 الرمز: <strong dir="ltr">${escapeHTML(closedRec.qrCode || "")}</strong><br>
+            👤 الزبون: <strong>${escapeHTML(closedRec.name || "زبون")}</strong><br>
+            💰 المبلغ المدفوع: <strong>${escapeHTML(closedRec.paidAmount ?? closedRec.total ?? 0)} د</strong><br>
+            🕒 تاريخ الإنهاء: <strong dir="ltr">${escapeHTML(closedRec.closedDateISO || "")} ${escapeHTML(closedRec.closedTime || "")}</strong>
+          </div>
+          <div class="res-actions">
+            <a class="btn btn-income-link btn-full" href="income.html">💰 عرض سجل الدخل والوصولات المغلقة</a>
+            <button class="btn btn-rescan" onclick="scanAnother()">🔄 مسح وصل آخر</button>
+          </div>
+        </div>
+      `;
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderClosedSuccess(tombstone) {
+      const card = document.getElementById("resultCard");
+      card.style.display = "block";
+      card.innerHTML = `
+        <div class="closed-success-box">
+          <span class="big-ico">✅</span>
+          <h3>تم إنهاء وحذف الوصل #${escapeHTML(tombstone.id)}</h3>
+          <p>
+            تم الاحتفاظ بمبلغ <strong>${escapeHTML(tombstone.paidAmount)} د</strong> في سجل الدخل اليومي والشهري،<br>
+            ولن يتمكن الزبون من إعادة استعمال الرمز <strong dir="ltr">${escapeHTML(tombstone.qrCode)}</strong> مرة أخرى.
+          </p>
+          <div class="res-actions">
+            <a class="btn btn-income-link btn-full" href="income.html">💰 عرض الدخل اليومي والشهري</a>
+            <button class="btn btn-rescan" onclick="scanAnother()">🔄 مسح وصل آخر</button>
+          </div>
+        </div>
+      `;
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     async function lookupCode(raw) {
       const code = String(raw || "").trim();
       if (!code) return;
@@ -545,6 +643,14 @@
       if (!_db) _db = await openDB();
       const receipt = await EZWashQR.findReceiptByQR(_db, code);
       if (!receipt) {
+        const closedRec = await EZWashDB.findClosedReceiptByQR(_db, code);
+        if (closedRec) {
+          _currentReceipt = null;
+          _currentPaid = 0;
+          setStatus(`⚠️ هذا الوصل (#${closedRec.id}) مستعمل ومغلق مسبقاً!`, "err");
+          renderClosedWarning(closedRec);
+          return;
+        }
         document.getElementById("resultCard").style.display = "none";
         setStatus(`❌ لم يتم العثور على وصل مطابق للرمز: ${code}`, "err");
         return;
@@ -632,6 +738,15 @@
           </button>
           <button class="btn btn-call" onclick="callCustomer()">📞 اتصال بالزبون</button>
           <button class="btn btn-qr btn-full" onclick="showQRCard()">🎫 عرض / مشاركة بطاقة QR</button>
+          ${r.paid ? `
+            <button class="btn btn-finish-delete btn-full" onclick="finishAndDeleteReceipt()">
+              🗑️ إنهاء وحذف الوصل (حفظ في الدخل)
+            </button>
+          ` : `
+            <button class="btn btn-finish-locked btn-full" onclick="showToast('سجّل الدفع الكامل أولاً باش يتحفظ فالدخل ويتحذف الوصل')">
+              🔒 الحذف يتاح بعد الدفع الكامل
+            </button>
+          `}
           <button class="btn btn-rescan" onclick="scanAnother()">🔄 مسح وصل آخر</button>
         </div>
       `;
@@ -661,18 +776,22 @@
       if (!_currentReceipt) return;
       if (!confirm("تأكيد تسجيل دفع المبلغ كاملاً؟")) return;
       const total = parseFloat(_currentReceipt.total) || 0;
+      const prevPaid = Math.min(total, _currentPaid);
+      const added = Math.max(0, +(total - prevPaid).toFixed(2));
       _currentReceipt.paid = true;
       _currentPaid = total;
       await savePayment(_currentReceipt.id, total);
       await saveReceipt(_currentReceipt);
-      showToast("✅ تم تسجيل الدفع الكامل");
+      await EZWashDB.recordPaymentDelta(_db, _currentReceipt, prevPaid, added, "payment");
+      showToast("✅ تم تسجيل الدفع الكامل وحفظه في الدخل");
       renderResult();
     }
 
     async function addPartialPayment() {
       if (!_currentReceipt) return;
       const total = parseFloat(_currentReceipt.total) || 0;
-      const remaining = Math.max(0, +(total - _currentPaid).toFixed(2));
+      const prevPaid = Math.min(total, _currentPaid);
+      const remaining = Math.max(0, +(total - prevPaid).toFixed(2));
       const input = prompt(`المتبقي حالياً: ${remaining} درهم\nأدخل المبلغ المدفوع (درهم):`);
       if (input === null) return;
       const amount = parseFloat(input);
@@ -680,15 +799,48 @@
         alert("أدخل مبلغاً صحيحاً.");
         return;
       }
-      const newTotal = Math.min(total, +(_currentPaid + amount).toFixed(2));
+      const newTotal = Math.min(total, +(prevPaid + amount).toFixed(2));
+      const actualAdded = Math.max(0, +(newTotal - prevPaid).toFixed(2));
       _currentPaid = newTotal;
       await savePayment(_currentReceipt.id, newTotal);
       if (newTotal >= total) {
         _currentReceipt.paid = true;
         await saveReceipt(_currentReceipt);
       }
-      showToast(`💳 تم تسجيل دفع ${amount} درهم`);
+      await EZWashDB.recordPaymentDelta(_db, _currentReceipt, prevPaid, actualAdded, "partial");
+      showToast(`💳 تم تسجيل دفع ${actualAdded} درهم`);
       renderResult();
+    }
+
+    async function finishAndDeleteReceipt() {
+      if (!_currentReceipt) return;
+      const r = _currentReceipt;
+      if (!r.paid) {
+        showToast("سجّل الدفع الكامل أولاً قبل حذف الوصل");
+        return;
+      }
+      const code = EZWashQR.getReceiptCode(r);
+      const total = parseFloat(r.total) || 0;
+      const msg =
+        `تأكيد إنهاء وحذف الوصل #${r.id} (${code})؟\n` +
+        `الزبون: ${r.name || "زبون"}\n` +
+        `المبلغ المدفوع: ${total} د\n\n` +
+        `✅ سيبقى المبلغ محفوظاً في صفحة الدخل اليومي والشهري.\n` +
+        `⛔ ولن يتمكن الزبون من إعادة استعمال نفس الوصل.`;
+      if (!confirm(msg)) return;
+
+      try {
+        const { tombstone } = await EZWashDB.closeAndDeleteReceipt(_db, r, _currentPaid);
+        _currentReceipt = null;
+        _currentPaid = 0;
+        document.getElementById("manualCode").value = "";
+        setStatus(`✅ تم إنهاء وحذف الوصل #${tombstone.id} بنجاح`, "ok");
+        showToast("🗑️ تم حذف الوصل وحفظ الدخل");
+        renderClosedSuccess(tombstone);
+      } catch (err) {
+        console.error(err);
+        alert("❌ تعذر إنهاء وحذف الوصل: " + (err.message || err));
+      }
     }
 
     async function toggleDelivered() {
