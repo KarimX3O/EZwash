@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ezwash-cache-v6';
+const CACHE_NAME = 'ezwash-cache-v7';
 // قائمة بجميع الملفات الأساسية التي يجب تخزينها مؤقتًا
 const urlsToCache = [
   './',
@@ -20,6 +20,9 @@ const urlsToCache = [
   './images/file.png',
   './images/karim.png',
   './images/usd.png',
+  './images/icon-192.png',
+  './images/icon-512.png',
+  './images/apple-touch-icon.png',
   './manifest.json'
 ];
 

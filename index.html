@@ -1,13 +1,78 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <title>EZWash</title>
-    <link rel="icon" type="image/png" href="./images/karim.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EZwash — نظام إدارة المصبنة والوصولات | Pressing &amp; Laundry App</title>
+    <meta name="description" content="EZwash هو تطبيق ويب ذكي يعمل بدون إنترنت لإدارة المصبنة (Pressing) في المغرب: إنشاء وصولات الملابس، التحداد والتصبين والصباغة، رمز QR ومسح الوصولات، إرسال عبر واتساب، مواعيد الاستلام، تتبع الدخل اليومي والشهري، وإحصائيات المحل." />
+    <meta name="keywords" content="EZwash, EZWash, إدارة المصبنة, برنامج مصبنة, تطبيق مصبنة, نظام مصبنة, مصبنة المغرب, التصبين, التحداد, الصباغة, وصولات المصبنة, QR Code, pressing app, logiciel pressing maroc, gestion pressing, laundry management app, الورقة الذكية" />
+    <meta name="author" content="KarimX3O" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#011024" />
+    <meta name="application-name" content="EZwash" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="EZwash" />
+    <link rel="canonical" href="https://karimx3o.github.io/EZwash/" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./images/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.json" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css" type="text/css" media="all" />
     <meta name="google-site-verification" content="0QqaeIloCPrCYWuiXbcTEbuTCCEeG3-3w7lPO0BdB1o" />
+
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EZwash" />
+    <meta property="og:locale" content="ar_MA" />
+    <meta property="og:title" content="EZwash — نظام إدارة المصبنة والوصولات" />
+    <meta property="og:description" content="تطبيق ذكي لإدارة المصبنة (Pressing) يعمل بدون إنترنت: وصولات مع QR، إرسال عبر واتساب، مواعيد الاستلام، تتبع الدخل والإحصائيات." />
+    <meta property="og:url" content="https://karimx3o.github.io/EZwash/" />
+    <meta property="og:image" content="https://karimx3o.github.io/EZwash/images/og-ezwash.jpg" />
+    <meta property="og:image:alt" content="شعار تطبيق EZwash لإدارة المصبنة" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="EZwash — نظام إدارة المصبنة والوصولات" />
+    <meta name="twitter:description" content="تطبيق ويب لإدارة المصبنة (Pressing) يعمل بدون إنترنت: وصولات مع QR، واتساب، مواعيد الاستلام، الدخل والإحصائيات." />
+    <meta name="twitter:image" content="https://karimx3o.github.io/EZwash/images/og-ezwash.jpg" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "EZwash",
+        "alternateName": ["EZwash App", "EZWash Pressing"],
+        "url": "https://karimx3o.github.io/EZwash/",
+        "image": "https://karimx3o.github.io/EZwash/images/og-ezwash.jpg",
+        "description": "نظام ويب ذكي يعمل بدون إنترنت لإدارة محلات المصبنة (Pressing): إنشاء وصولات الملابس، التحداد والتصبين والصباغة، رمز QR ومسح الوصولات، إرسال عبر واتساب، مواعيد الاستلام، الدخل اليومي والشهري، وإحصائيات المحل.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "inLanguage": ["ar", "ar-MA"],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "MAD"
+        },
+        "featureList": [
+          "إنشاء وصولات الملابس (التحداد، التصبين+التحداد، الصباغة، تصبين سريع)",
+          "توليد ومسح رمز QR للوصولات",
+          "إرسال الوصولات للزبناء عبر واتساب",
+          "تتبع مواعيد استلام الملابس",
+          "إدارة الأثمنة والملابس",
+          "حساب الدخل اليومي والشهري والديون",
+          "إحصائيات المصبنة",
+          "يعمل بدون إنترنت (PWA + IndexedDB)"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "KarimX3O",
+          "url": "https://github.com/KarimX3O"
+        }
+      }
+    </script>
+
+    <link rel="stylesheet" href="style.css" type="text/css" media="all" />
     <style>
       /* ===== Modal الموعد ===== */
       #pickupModal {

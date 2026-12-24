@@ -1,15 +1,28 @@
 {
-  "name": "EZwash App",
+  "name": "EZwash — نظام إدارة المصبنة",
   "short_name": "EZwash",
+  "description": "تطبيق ذكي يعمل بدون إنترنت لإدارة المصبنة (Pressing): وصولات الملابس، QR Code، واتساب، مواعيد الاستلام، الدخل اليومي والشهري والإحصائيات.",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#000000",
+  "orientation": "portrait",
+  "background_color": "#011024",
+  "theme_color": "#011024",
+  "categories": ["business", "productivity", "utilities"],
   "icons": [
     {
-      "src": "./images/cog.png",
+      "src": "./images/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
