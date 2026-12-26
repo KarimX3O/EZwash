@@ -368,6 +368,111 @@
 
     /* Hidden decode canvas */
     #decodeCanvas { display: none; }
+
+    /* Remote Phone Pairing Panel */
+    .remote-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .remote-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #1a2530;
+    }
+    .remote-desc {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+    .remote-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .remote-badge.waiting { background: #fef3c7; color: #92400e; }
+    .remote-badge.connected { background: #dcfce7; color: #166534; }
+    .remote-badge.error { background: #fee2e2; color: #991b1b; }
+    .remote-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-remote {
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+      color: #fff;
+    }
+    .btn-outline {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+    }
+    .pair-area {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1.5px dashed #93c5fd;
+      text-align: center;
+    }
+    .pair-area.open { display: block; }
+    .pair-qr-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin: 8px auto;
+    }
+    .pair-qr-box svg {
+      width: 170px;
+      height: 170px;
+      display: block;
+    }
+    .pair-code-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      direction: ltr;
+    }
+    .pair-hint {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .connected-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #166534;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+    .connected-box.open { display: block; }
   </style>
 </head>
 <body>
@@ -401,6 +506,35 @@
       <div class="status-msg" id="scanStatus">جاهز للمسح</div>
     </div>
 
+    <!-- Remote Phone Scanner Pairing Panel -->
+    <div class="panel" id="remotePanel">
+      <div class="remote-head">
+        <div class="remote-title">📱 السكان بهاتف آخر مربوط بالبيسي</div>
+        <span class="remote-badge" id="remoteBadge">غير متصل</span>
+      </div>
+      <div class="remote-desc">
+        اربط هاتفاً ثانياً كسكانير مباشر يفتح الوصولات هنا فوراً (عبر Wi-Fi / 4G، أو بكابل USB مع تفعيل <strong>USB Tethering</strong> في الهاتف — بدون أي تطبيق خارجي).
+      </div>
+
+      <div class="remote-actions">
+        <button class="btn btn-remote" id="btnStartRemote" onclick="startRemotePairing()">📱 ربط هاتف خارجي</button>
+        <button class="btn btn-outline" id="btnCopyPairLink" style="display:none" onclick="copyPairLink()">📋 نسخ الرابط</button>
+        <button class="btn btn-stop" id="btnStopRemote" style="display:none" onclick="stopRemotePairing()">🔌 فصل الهاتف</button>
+      </div>
+
+      <div class="pair-area" id="pairArea">
+        <div class="pair-hint" style="margin-top:0; font-weight:700; color:#1e3a8a">امسح هذا الرمز بكاميرا الهاتف الثاني لفتح السكانير:</div>
+        <div class="pair-qr-box" id="pairQrBox"></div>
+        <div><span class="pair-code-pill" id="pairCodeText">EZW--------</span></div>
+        <div class="pair-hint">أو افتح <strong>phone-scanner.html</strong> على الهاتف وأدخل الرمز أعلاه.</div>
+      </div>
+
+      <div class="connected-box" id="connectedBox">
+        <strong>🟢 الهاتف متصل وجاهز للمسح!</strong><br />
+        <span id="remoteStats">أي وصل يُمسح في الهاتف سيظهر هنا تلقائياً.</span>
+      </div>
+    </div>
+
     <!-- Manual / 2D Scanner Input -->
     <div class="panel">
       <div class="manual-title">⌨️ إدخال الرمز يدوياً أو بجهاز سكانير 2D</div>
@@ -419,6 +553,7 @@
 
   <script src="./lib/qrcode.min.js"></script>
   <script src="./lib/jsQR.min.js"></script>
+  <script src="./lib/peerjs.min.js"></script>
   <script src="./ezwash-db.js"></script>
   <script src="./qr-receipt.js"></script>
   <script>
@@ -649,7 +784,7 @@
 
     async function lookupCode(raw) {
       const code = String(raw || "").trim();
-      if (!code) return;
+      if (!code) return { code: "", status: "not_found" };
       document.getElementById("manualCode").value = code;
 
       if (!_db) _db = await openDB();
@@ -661,17 +796,28 @@
           _currentPaid = 0;
           setStatus(`⚠️ هذا الوصل (#${closedRec.id}) مستعمل ومغلق مسبقاً!`, "err");
           renderClosedWarning(closedRec);
-          return;
+          return { code, status: "closed", id: closedRec.id };
         }
         document.getElementById("resultCard").style.display = "none";
         setStatus(`❌ لم يتم العثور على وصل مطابق للرمز: ${code}`, "err");
-        return;
+        return { code, status: "not_found" };
       }
 
       _currentReceipt = receipt;
       _currentPaid = await getPaymentAmount(receipt.id);
       setStatus(`✅ تم العثور على الوصل #${receipt.id}`, "ok");
       renderResult();
+      const total = parseFloat(receipt.total) || 0;
+      const paid = receipt.paid ? total : Math.min(total, parseFloat(_currentPaid) || 0);
+      const remaining = Math.max(0, +(total - paid).toFixed(2));
+      return {
+        code,
+        status: "found",
+        id: receipt.id,
+        name: receipt.name || "",
+        total,
+        remaining
+      };
     }
 
     function renderResult() {
@@ -878,11 +1024,188 @@
       await EZWashQR.openReceiptCardModal(_currentReceipt);
     }
 
+    // ══ Remote Phone Scanner (PeerJS WebRTC) ══
+    let _remotePeer = null;
+    let _remoteConn = null;
+    let _remotePeerId = "";
+    let _remotePairUrl = "";
+    let _remoteScanCount = 0;
+
+    function generatePairId() {
+      const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+      const bytes = new Uint8Array(8);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let out = "";
+      for (let i = 0; i < 8; i++) out += alphabet[bytes[i] % alphabet.length];
+      return `ezw-${out}`;
+    }
+
+    function setRemoteBadge(cls, text) {
+      const badge = document.getElementById("remoteBadge");
+      if (!badge) return;
+      badge.className = "remote-badge" + (cls ? " " + cls : "");
+      badge.textContent = text;
+    }
+
+    function buildPairUrl(peerId) {
+      const url = new URL("phone-scanner.html", window.location.href);
+      url.search = "";
+      url.searchParams.set("pair", peerId);
+      return url.toString();
+    }
+
+    function renderPairQR(url) {
+      const box = document.getElementById("pairQrBox");
+      if (!box) return;
+      if (typeof qrcode !== "function") {
+        box.textContent = "تعذر توليد رمز QR.";
+        return;
+      }
+      const qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    }
+
+    function startRemotePairing() {
+      if (typeof Peer === "undefined") {
+        setRemoteBadge("error", "خطأ مكتبة");
+        showToast("تعذر تحميل مكتبة الربط (PeerJS)");
+        return;
+      }
+
+      stopRemotePairing(true);
+      _remotePeerId = generatePairId();
+      _remotePairUrl = buildPairUrl(_remotePeerId);
+      _remoteScanCount = 0;
+
+      document.getElementById("btnStartRemote").style.display = "none";
+      document.getElementById("btnCopyPairLink").style.display = "inline-flex";
+      document.getElementById("btnStopRemote").style.display = "inline-flex";
+      document.getElementById("pairCodeText").textContent = _remotePeerId.toUpperCase();
+      document.getElementById("pairArea").classList.add("open");
+      document.getElementById("connectedBox").classList.remove("open");
+      setRemoteBadge("waiting", "جاري التجهيز...");
+      renderPairQR(_remotePairUrl);
+
+      _remotePeer = new Peer(_remotePeerId, { debug: 0 });
+
+      _remotePeer.on("open", () => {
+        setRemoteBadge("waiting", "في انتظار الهاتف...");
+        setStatus("📱 امسح رمز الربط بكاميرا الهاتف الثاني", "");
+      });
+
+      _remotePeer.on("connection", (conn) => {
+        if (_remoteConn && _remoteConn !== conn) {
+          try { _remoteConn.close(); } catch {}
+        }
+        _remoteConn = conn;
+
+        conn.on("open", () => {
+          setRemoteBadge("connected", "🟢 متصل بالهاتف");
+          document.getElementById("pairArea").classList.remove("open");
+          document.getElementById("connectedBox").classList.add("open");
+          document.getElementById("remoteStats").textContent = "أي وصل يُمسح في الهاتف سيظهر هنا تلقائياً.";
+          setStatus("🟢 تم ربط الهاتف بنجاح! جاهز لاستقبال المسح.", "ok");
+          showToast("🟢 تم ربط الهاتف بالبيسي");
+          feedbackBeep();
+        });
+
+        conn.on("data", async (data) => {
+          if (!data || typeof data !== "object") return;
+          if (data.type === "ping") {
+            try { conn.send({ type: "pong", ts: Date.now() }); } catch {}
+            return;
+          }
+          if (data.type !== "scan" || typeof data.code !== "string") return;
+          const code = data.code.trim();
+          if (!code || code.length > 160) return;
+
+          stopCamera();
+          feedbackBeep();
+          _remoteScanCount++;
+
+          const ack = await lookupCode(code);
+          document.getElementById("remoteStats").textContent =
+            `تم استقبال ${_remoteScanCount} عملية مسح — آخر رمز: ${code}`;
+
+          try {
+            if (conn.open) conn.send({ type: "ack", ...ack });
+          } catch {}
+
+          const card = document.getElementById("resultCard");
+          if (card && card.style.display !== "none") {
+            card.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+
+        conn.on("close", () => {
+          if (_remoteConn === conn) {
+            _remoteConn = null;
+            if (_remotePeer) {
+              setRemoteBadge("waiting", "في انتظار إعادة الربط...");
+              document.getElementById("connectedBox").classList.remove("open");
+              document.getElementById("pairArea").classList.add("open");
+              showToast("⚠️ انقطع اتصال الهاتف");
+            }
+          }
+        });
+      });
+
+      _remotePeer.on("error", (err) => {
+        console.error("PeerJS error:", err);
+        setRemoteBadge("error", "تعذر الربط");
+        if (err && err.type === "network") {
+          setStatus("❌ لا يوجد اتصال بالشبكة لربط الهاتف. شغّل Wi-Fi أو 4G أو USB Tethering.", "err");
+        } else {
+          setStatus("❌ تعذر بدء الربط بالهاتف. حاول مرة أخرى.", "err");
+        }
+      });
+    }
+
+    async function copyPairLink() {
+      if (!_remotePairUrl) return;
+      try {
+        await navigator.clipboard.writeText(_remotePairUrl);
+        showToast("📋 تم نسخ رابط الربط");
+      } catch {
+        prompt("انسخ رابط الربط وافتحه على الهاتف:", _remotePairUrl);
+      }
+    }
+
+    function stopRemotePairing(silent = false) {
+      try { if (_remoteConn) _remoteConn.close(); } catch {}
+      try { if (_remotePeer) _remotePeer.destroy(); } catch {}
+      _remoteConn = null;
+      _remotePeer = null;
+      _remotePeerId = "";
+      _remotePairUrl = "";
+
+      document.getElementById("btnStartRemote").style.display = "inline-flex";
+      document.getElementById("btnCopyPairLink").style.display = "none";
+      document.getElementById("btnStopRemote").style.display = "none";
+      document.getElementById("pairArea").classList.remove("open");
+      document.getElementById("connectedBox").classList.remove("open");
+      setRemoteBadge("", "غير متصل");
+      if (!silent) {
+        setStatus("تم فصل الهاتف الخارجي", "");
+        showToast("🔌 تم فصل الهاتف");
+      }
+    }
+
     function scanAnother() {
       _currentReceipt = null;
       _currentPaid = 0;
       document.getElementById("resultCard").style.display = "none";
       document.getElementById("manualCode").value = "";
+      if (_remoteConn && _remoteConn.open) {
+        setStatus("🟢 جاهز لاستقبال المسح التالي من الهاتف...", "ok");
+        return;
+      }
       setStatus("جاهز للمسح التالي", "");
       startCamera();
     }
@@ -901,7 +1224,10 @@
       }
     });
 
-    window.addEventListener("beforeunload", stopCamera);
+    window.addEventListener("beforeunload", () => {
+      stopCamera();
+      stopRemotePairing(true);
+    });
   </script>
 </body>
 </html>

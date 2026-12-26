@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ezwash-cache-v7';
+const CACHE_NAME = 'ezwash-cache-v8';
 // قائمة بجميع الملفات الأساسية التي يجب تخزينها مؤقتًا
 const urlsToCache = [
   './',
@@ -7,6 +7,7 @@ const urlsToCache = [
   './pickup.html',
   './receipts.html',
   './scanner.html',
+  './phone-scanner.html',
   './income.html',
   './stats.html',
   './ezwash-db.js',
@@ -14,6 +15,7 @@ const urlsToCache = [
   './qr-receipt.js',
   './lib/qrcode.min.js',
   './lib/jsQR.min.js',
+  './lib/peerjs.min.js',
   './style.css',
   './images/clock.png',
   './images/cog.png',

@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سكانير الهاتف — EZwash</title>
+  <meta name="description" content="استعمل هاتفك كسكانير QR مباشر مرتبط بجهاز الكمبيوتر داخل نظام EZwash." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#011024" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./images/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #011024;
+      --panel: rgba(8, 28, 54, 0.92);
+      --border: rgba(56, 189, 248, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --blue: #2563eb;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+      background:
+        radial-gradient(600px 380px at 50% -10%, rgba(14, 116, 144, 0.32), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(1, 16, 36, 0.9);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.98rem;
+      white-space: nowrap;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      object-fit: cover;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .conn-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .conn-pill.connecting { color: #fde68a; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .conn-pill.connecting .dot { background: var(--amber); animation: pulse 1.1s infinite; }
+    .conn-pill.online { color: #bbf7d0; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.14); }
+    .conn-pill.online .dot { background: var(--green); }
+    .conn-pill.offline { color: #fecaca; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.14); }
+    .conn-pill.offline .dot { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    /* Pairing screen */
+    #pairPanel {
+      text-align: center;
+      padding: 24px 16px;
+    }
+    #pairPanel h2 { font-size: 1.18rem; margin-bottom: 6px; }
+    #pairPanel p { color: var(--muted); font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px; }
+
+    .pair-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pair-input-row input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: rgba(1, 16, 36, 0.8);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      direction: ltr;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      outline: none;
+    }
+    .pair-input-row input:focus { border-color: var(--cyan); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, var(--blue));
+      border: none;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .btn-active {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+      color: #cffafe;
+    }
+
+    /* Camera */
+    .cam-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 58dvh;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .scan-frame {
+      position: absolute;
+      inset: 14%;
+      border: 2.5px solid var(--cyan);
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(1, 16, 36, 0.42);
+      pointer-events: none;
+      display: none;
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: scanMove 2.1s ease-in-out infinite;
+    }
+
+    @keyframes scanMove {
+      0%, 100% { top: 8%; }
+      50% { top: 90%; }
+    }
+
+    .cam-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      gap: 8px;
+      background: rgba(1, 16, 36, 0.9);
+    }
+
+    .cam-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cam-controls .btn {
+      padding: 10px 6px;
+      font-size: 0.82rem;
+    }
+
+    /* Feedback banner */
+    .feedback {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text);
+      line-height: 1.5;
+      transition: all 0.2s ease;
+    }
+    .feedback.ok { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.5); color: #dcfce7; }
+    .feedback.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fef3c7; }
+    .feedback.err { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fee2e2; }
+
+    /* Manual bar */
+    .manual-row {
+      display: flex;
+      gap: 8px;
+    }
+    .manual-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: rgba(1, 16, 36, 0.8);
+      color: var(--text);
+      font-size: 0.92rem;
+      direction: ltr;
+      outline: none;
+    }
+    .manual-row input:focus { border-color: var(--cyan); }
+
+    /* Recent scans */
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(1, 16, 36, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      gap: 8px;
+    }
+    .history-code { direction: ltr; font-family: monospace; color: var(--cyan); font-weight: 700; }
+
+    .disconnect-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .disconnect-row .btn { flex: 1; font-size: 0.82rem; padding: 9px; }
+
+    .note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      margin-top: 4px;
+    }
+
+    #decodeCanvas { display: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./images/icon-192.png" alt="EZwash" />
+      <span>سكانير الهاتف</span>
+    </div>
+    <div class="conn-pill" id="connPill">
+      <span class="dot"></span>
+      <span id="connText">غير متصل</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Pairing Form (shown when no valid pair code or disconnected manually) -->
+    <section class="panel" id="pairPanel">
+      <h2>📱 ربط الهاتف بالبيسي</h2>
+      <p>
+        افتح صفحة <strong>مسح QR</strong> على البيسي واضغط <strong>ربط هاتف خارجي</strong>،<br />
+        ثم امسح رمز الربط بكاميرا هاتفك أو أدخل الرمز أسفله:
+      </p>
+      <div class="pair-input-row">
+        <input type="text" id="pairCodeInput" placeholder="EZW-XXXXXX" maxlength="20" onkeydown="if(event.key==='Enter') connectFromInput()" />
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="connectFromInput()">🔗 ربط بالبيسي</button>
+      <p class="note" style="margin-top:12px">
+        يعمل عبر Wi-Fi أو 4G، أو بكابل USB مع تفعيل <strong>USB Tethering</strong> في إعدادات الهاتف.
+      </p>
+    </section>
+
+    <!-- Active Scanner Panel -->
+    <section class="panel hidden" id="scannerPanel">
+      <div class="cam-box">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="scan-frame" id="scanFrame">
+          <div class="scan-line"></div>
+        </div>
+        <div class="cam-placeholder" id="camPlaceholder">
+          <span style="font-size:2rem">📷</span>
+          <span>اضغط <strong>تشغيل الكاميرا</strong> لبدء المسح</span>
+        </div>
+      </div>
+
+      <div class="cam-controls">
+        <button class="btn btn-primary" id="btnCam" onclick="toggleCamera()">📷 تشغيل</button>
+        <button class="btn" id="btnFlip" onclick="flipCamera()">🔄 قلب</button>
+        <button class="btn" id="btnTorch" onclick="toggleTorch()" disabled>🔦 فلاش</button>
+      </div>
+
+      <div class="disconnect-row">
+        <button class="btn" onclick="document.getElementById('fileInput').click()">🖼️ من المعرض</button>
+        <button class="btn" id="btnReconnect" onclick="reconnectNow()">🔁 إعادة الربط</button>
+        <button class="btn btn-danger" onclick="disconnectManual()">🔌 فصل</button>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="scanFromFile(event)" />
+      </div>
+    </section>
+
+    <!-- Instant Feedback Banner -->
+    <div class="feedback hidden" id="feedbackBox">جاهز — وجّه الكاميرا نحو QR الوصل</div>
+
+    <!-- Manual Send -->
+    <section class="panel hidden" id="manualPanel">
+      <div class="manual-row">
+        <input type="text" id="manualCode" placeholder="إدخال رمز الوصل يدوياً (مثال: 0012)" onkeydown="if(event.key==='Enter') sendManual()" />
+        <button class="btn btn-primary" onclick="sendManual()">إرسال</button>
+      </div>
+    </section>
+
+    <!-- Session History -->
+    <section class="panel hidden" id="historyPanel">
+      <div class="history-head">
+        <span>آخر الوصولات المرسلة</span>
+        <span id="scanCount">0 وصل</span>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+  </main>
+
+  <canvas id="decodeCanvas"></canvas>
+
+  <script src="./lib/jsQR.min.js"></script>
+  <script src="./lib/peerjs.min.js"></script>
+  <script>
+    let _peer = null;
+    let _conn = null;
+    let _targetPeerId = "";
+    let _stream = null;
+    let _rafId = null;
+    let _scanning = false;
+    let _facing = "environment";
+    let _torchOn = false;
+    let _lastCode = "";
+    let _lastTime = 0;
+    let _scanCount = 0;
+    let _history = [];
+    let _wakeLock = null;
+    let _manualDisconnect = false;
+    let _pingTimer = null;
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizePeerId(raw) {
+      let cleaned = String(raw || "").trim().toLowerCase();
+      if (!cleaned) return "";
+      if (cleaned.startsWith("http")) {
+        try {
+          const u = new URL(cleaned);
+          cleaned = (u.searchParams.get("pair") || "").trim().toLowerCase();
+        } catch {}
+      }
+      cleaned = cleaned.replace(/[^a-z0-9-]/g, "");
+      if (!cleaned.startsWith("ezw-") && cleaned.length >= 6 && cleaned.length <= 16) {
+        cleaned = "ezw-" + cleaned.replace(/^ezw/, "").replace(/^-+/, "");
+      }
+      return /^ezw-[a-z0-9]{6,16}$/.test(cleaned) ? cleaned : "";
+    }
+
+    function setConnState(state, label) {
+      const pill = document.getElementById("connPill");
+      pill.className = "conn-pill " + state;
+      document.getElementById("connText").textContent = label;
+    }
+
+    function setFeedback(msg, cls = "") {
+      const el = document.getElementById("feedbackBox");
+      el.classList.remove("hidden", "ok", "warn", "err");
+      if (cls) el.classList.add(cls);
+      el.textContent = msg;
+    }
+
+    function beep(freq = 1040, duration = 0.11) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.16;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch {}
+      try { if (navigator.vibrate) navigator.vibrate(75); } catch {}
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          _wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch {}
+    }
+
+    function releaseWakeLock() {
+      try { if (_wakeLock) { _wakeLock.release(); _wakeLock = null; } } catch {}
+    }
+
+    function showScannerUI(show) {
+      document.getElementById("pairPanel").classList.toggle("hidden", show);
+      document.getElementById("scannerPanel").classList.toggle("hidden", !show);
+      document.getElementById("manualPanel").classList.toggle("hidden", !show);
+      document.getElementById("feedbackBox").classList.toggle("hidden", !show);
+    }
+
+    function renderHistory() {
+      const panel = document.getElementById("historyPanel");
+      const list = document.getElementById("historyList");
+      document.getElementById("scanCount").textContent = `${_scanCount} وصل`;
+      if (!_history.length) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      list.innerHTML = _history.map((item) => `
+        <div class="history-item">
+          <span class="history-code">${escapeHTML(item.code)}</span>
+          <span style="flex:1; text-align:left; color:${item.color}; font-weight:700">${escapeHTML(item.label)}</span>
+        </div>
+      `).join("");
+    }
+
+    function pushHistory(code, label, color) {
+      const existing = _history.find((h) => h.code === code);
+      if (existing) {
+        existing.label = label;
+        existing.color = color;
+      } else {
+        _history.unshift({ code, label, color });
+        if (_history.length > 5) _history.pop();
+      }
+      renderHistory();
+    }
+
+    function destroyPeer() {
+      if (_pingTimer) { clearInterval(_pingTimer); _pingTimer = null; }
+      try { if (_conn) _conn.close(); } catch {}
+      try { if (_peer) _peer.destroy(); } catch {}
+      _conn = null;
+      _peer = null;
+    }
+
+    function connectToPC(peerId) {
+      const normalized = normalizePeerId(peerId);
+      if (!normalized) {
+        setFeedback("❌ رمز الربط غير صالح. تحقق من الرمز الظاهر على البيسي.", "err");
+        document.getElementById("feedbackBox").classList.remove("hidden");
+        return;
+      }
+      _targetPeerId = normalized;
+      _manualDisconnect = false;
+      destroyPeer();
+
+      showScannerUI(true);
+      setConnState("connecting", "جاري الربط...");
+      setFeedback("⏳ جاري الاتصال بجهاز الكمبيوتر...", "");
+
+      if (typeof Peer === "undefined") {
+        setConnState("offline", "خطأ مكتبة");
+        setFeedback("❌ تعذر تحميل مكتبة الاتصال (PeerJS).", "err");
+        return;
+      }
+
+      _peer = new Peer(undefined, { debug: 0 });
+
+      _peer.on("open", () => {
+        if (!_peer || _manualDisconnect) return;
+        const conn = _peer.connect(normalized, { reliable: true });
+        _conn = conn;
+
+        conn.on("open", () => {
+          setConnState("online", "متصل بالبيسي");
+          setFeedback("✅ متصل! وجّه الكاميرا نحو رمز QR لأي وصل.", "ok");
+          requestWakeLock();
+          startCamera();
+          if (_pingTimer) clearInterval(_pingTimer);
+          _pingTimer = setInterval(() => {
+            if (_conn && _conn.open) {
+              try { _conn.send({ type: "ping", ts: Date.now() }); } catch {}
+            }
+          }, 15000);
+        });
+
+        conn.on("data", (data) => {
+          if (!data || typeof data !== "object") return;
+          if (data.type === "ack") {
+            const code = String(data.code || "");
+            if (data.status === "found") {
+              const name = data.name ? ` — ${data.name}` : "";
+              const rem = Number(data.remaining) > 0
+                ? ` · الباقي: ${data.remaining} درهم`
+                : " · خالص ✅";
+              const msg = `✅ وصل #${data.id}${name}${rem}`;
+              setFeedback(msg, "ok");
+              pushHistory(code, `#${data.id}${rem}`, "#86efac");
+            } else if (data.status === "closed") {
+              const msg = `⚠️ الوصل #${data.id} مغلق ومستعمل مسبقاً!`;
+              setFeedback(msg, "warn");
+              beep(420, 0.22);
+              pushHistory(code, `#${data.id} مغلق`, "#fde68a");
+            } else {
+              setFeedback(`❌ غير موجود: ${code}`, "err");
+              beep(320, 0.25);
+              pushHistory(code, "غير موجود", "#fca5a5");
+            }
+          }
+        });
+
+        conn.on("close", () => {
+          if (_pingTimer) { clearInterval(_pingTimer); _pingTimer = null; }
+          if (_manualDisconnect) return;
+          setConnState("offline", "انقطع الاتصال");
+          setFeedback("⚠️ انقطع الاتصال بالبيسي. اضغط «إعادة الربط».", "warn");
+        });
+
+        conn.on("error", () => {
+          setConnState("offline", "تعذر الربط");
+          setFeedback("❌ تعذر الاتصال بالبيسي. تأكد أن صفحة السكانير مفتوحة على البيسي.", "err");
+        });
+      });
+
+      _peer.on("error", (err) => {
+        setConnState("offline", "غير متصل");
+        if (err && err.type === "peer-unavailable") {
+          setFeedback("❌ البيسي غير متاح حالياً. تأكد من فتح زر «ربط هاتف خارجي» على البيسي.", "err");
+        } else if (err && err.type === "network") {
+          setFeedback("❌ لا يوجد اتصال بالشبكة. شغّل Wi-Fi أو 4G أو USB Tethering.", "err");
+        } else {
+          setFeedback("❌ تعذر إنشاء الاتصال. اضغط «إعادة الربط» وحاول مرة أخرى.", "err");
+        }
+      });
+    }
+
+    function connectFromInput() {
+      const val = document.getElementById("pairCodeInput").value;
+      connectToPC(val);
+    }
+
+    function reconnectNow() {
+      if (_targetPeerId) {
+        connectToPC(_targetPeerId);
+      } else {
+        showScannerUI(false);
+      }
+    }
+
+    function disconnectManual() {
+      _manualDisconnect = true;
+      stopCamera();
+      releaseWakeLock();
+      destroyPeer();
+      setConnState("", "غير متصل");
+      showScannerUI(false);
+      document.getElementById("pairCodeInput").value = _targetPeerId.toUpperCase();
+    }
+
+    function sendScan(rawCode) {
+      const code = String(rawCode || "").trim();
+      if (!code || code.length > 160) return;
+
+      const now = Date.now();
+      if (code === _lastCode && now - _lastTime < 2500) return;
+      _lastCode = code;
+      _lastTime = now;
+
+      if (!_conn || !_conn.open) {
+        setFeedback("⚠️ غير متصل بالبيسي! اضغط «إعادة الربط».", "warn");
+        return;
+      }
+
+      try {
+        _conn.send({ type: "scan", code, ts: now });
+        _scanCount++;
+        beep(1080, 0.1);
+        setFeedback(`📤 تم الإرسال: ${code} — في انتظار الرد...`, "");
+        pushHistory(code, "جاري الفتح...", "#bae6fd");
+      } catch {
+        setFeedback("❌ تعذر إرسال الرمز للبيسي.", "err");
+      }
+    }
+
+    function sendManual() {
+      const input = document.getElementById("manualCode");
+      const val = input.value.trim();
+      if (!val) return;
+      _lastCode = "";
+      sendScan(val);
+      input.value = "";
+    }
+
+    // Camera handling
+    async function toggleCamera() {
+      if (_scanning) stopCamera();
+      else await startCamera();
+    }
+
+    async function flipCamera() {
+      _facing = _facing === "environment" ? "user" : "environment";
+      _torchOn = false;
+      if (_scanning) {
+        stopCamera();
+        await startCamera();
+      }
+    }
+
+    async function toggleTorch() {
+      if (!_stream) return;
+      const track = _stream.getVideoTracks()[0];
+      if (!track) return;
+      try {
+        _torchOn = !_torchOn;
+        await track.applyConstraints({ advanced: [{ torch: _torchOn }] });
+        document.getElementById("btnTorch").classList.toggle("btn-active", _torchOn);
+      } catch {
+        _torchOn = false;
+      }
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setFeedback("الكاميرا غير مدعومة في هذا المتصفح (يتطلب HTTPS).", "err");
+        return;
+      }
+      if (_scanning) return;
+      try {
+        _stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: _facing }, width: { ideal: 720 }, height: { ideal: 720 } },
+          audio: false
+        });
+        const video = document.getElementById("video");
+        video.srcObject = _stream;
+        await video.play();
+
+        document.getElementById("camPlaceholder").classList.add("hidden");
+        document.getElementById("scanFrame").style.display = "block";
+        document.getElementById("btnCam").textContent = "⏹ إيقاف";
+        document.getElementById("btnCam").className = "btn btn-danger";
+
+        const track = _stream.getVideoTracks()[0];
+        const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+        const torchBtn = document.getElementById("btnTorch");
+        torchBtn.disabled = !caps.torch;
+        torchBtn.classList.remove("btn-active");
+
+        _scanning = true;
+        scanLoop();
+      } catch {
+        setFeedback("❌ تعذر تشغيل الكاميرا — تأكد من منح صلاحية الكاميرا للمتصفح.", "err");
+      }
+    }
+
+    function stopCamera() {
+      _scanning = false;
+      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
+      if (_stream) {
+        _stream.getTracks().forEach((t) => t.stop());
+        _stream = null;
+      }
+      const video = document.getElementById("video");
+      if (video) video.srcObject = null;
+      document.getElementById("scanFrame").style.display = "none";
+      document.getElementById("camPlaceholder").classList.remove("hidden");
+      document.getElementById("btnCam").textContent = "📷 تشغيل";
+      document.getElementById("btnCam").className = "btn btn-primary";
+      document.getElementById("btnTorch").disabled = true;
+      document.getElementById("btnTorch").classList.remove("btn-active");
+      _torchOn = false;
+    }
+
+    function scanLoop() {
+      if (!_scanning) return;
+      const video = document.getElementById("video");
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        const canvas = document.getElementById("decodeCanvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const qr = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
+        if (qr && qr.data) {
+          sendScan(qr.data);
+        }
+      }
+      _rafId = requestAnimationFrame(scanLoop);
+    }
+
+    async function scanFromFile(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.getElementById("decodeCanvas");
+        const maxDim = 1000;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > maxDim || h > maxDim) {
+          const s = maxDim / Math.max(w, h);
+          w = Math.round(w * s);
+          h = Math.round(h * s);
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const qr = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
+        if (qr && qr.data) {
+          _lastCode = "";
+          sendScan(qr.data);
+        } else {
+          setFeedback("❌ لم يتم العثور على رمز QR في هذه الصورة.", "err");
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        setFeedback("❌ تعذر قراءة الصورة.", "err");
+      };
+      img.src = url;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && _conn && _conn.open) {
+        requestWakeLock();
+      }
+    });
+
+    window.addEventListener("load", () => {
+      const params = new URLSearchParams(window.location.search);
+      const pairParam = params.get("pair");
+      if (pairParam && normalizePeerId(pairParam)) {
+        document.getElementById("pairCodeInput").value = normalizePeerId(pairParam).toUpperCase();
+        connectToPC(pairParam);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      stopCamera();
+      releaseWakeLock();
+      destroyPeer();
+    });
+  </script>
+</body>
+</html>
